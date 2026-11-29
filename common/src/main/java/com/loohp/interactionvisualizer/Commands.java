@@ -22,8 +22,6 @@ package com.loohp.interactionvisualizer;
 
 import com.loohp.interactionvisualizer.api.InteractionVisualizerAPI.Modules;
 import com.loohp.interactionvisualizer.api.InteractionVisualizerAPI;
-import com.loohp.interactionvisualizer.managers.MaterialManager;
-import com.loohp.interactionvisualizer.managers.MusicManager;
 import com.loohp.interactionvisualizer.managers.PacketManager;
 import com.loohp.interactionvisualizer.objectholders.EntryKey;
 import com.loohp.interactionvisualizer.utils.ChatColorUtils;
@@ -72,8 +70,6 @@ public class Commands implements CommandExecutor, TabCompleter {
         if (args[0].equalsIgnoreCase("reload")) {
             if (sender.hasPermission("interactionvisualizer.reload")) {
                 plugin.loadConfig();
-                MusicManager.reloadConfig();
-                MaterialManager.reloadConfig();
                 kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColorUtils.translateAlternateColorCodes('&', plugin.getConfiguration().getString("Messages.Reload")));
             } else {
                 kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColorUtils.translateAlternateColorCodes('&', plugin.getConfiguration().getString("Messages.NoPermission")));

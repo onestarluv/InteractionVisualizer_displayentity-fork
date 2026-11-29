@@ -21,22 +21,18 @@
 package com.loohp.interactionvisualizer.managers;
 
 import com.loohp.interactionvisualizer.InteractionVisualizer;
-import com.loohp.interactionvisualizer.config.Config;
 import com.loohp.yamlconfiguration.YamlConfiguration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.EnumSet;
 import java.util.Set;
 
 public class MaterialManager {
 
-    public static final String MATERIAL_CONFIG_ID = "material";
-
-    public static YamlConfiguration config;
-    public static File file;
+    private static YamlConfiguration config;
 
     private static Set<Material> tools = EnumSet.noneOf(Material.class);
     private static Set<Material> standing = EnumSet.noneOf(Material.class);
@@ -44,31 +40,18 @@ public class MaterialManager {
     private static Set<Material> blockexceptions = EnumSet.noneOf(Material.class);
     private static Set<Material> nonSolid = EnumSet.noneOf(Material.class);
 
+    /** 플러그인 JAR 안의 material.yml을 읽는다. 데이터 폴더에는 쓰지 않는다. */
     public static void setup() {
-        if (!InteractionVisualizer.plugin.getDataFolder().exists()) {
-            InteractionVisualizer.plugin.getDataFolder().mkdir();
-        }
-        try {
-            Config.loadConfig(MATERIAL_CONFIG_ID, new File(InteractionVisualizer.plugin.getDataFolder(), "material.yml"), InteractionVisualizer.plugin.getClass().getClassLoader().getResourceAsStream("material.yml"), InteractionVisualizer.plugin.getClass().getClassLoader().getResourceAsStream("material.yml"), true);
+        try (InputStream stream = InteractionVisualizer.plugin.getResource("material.yml")) {
+            config = new YamlConfiguration(stream);
         } catch (IOException e) {
-            e.printStackTrace();
-            Bukkit.getPluginManager().disablePlugin(InteractionVisualizer.plugin);
-            return;
+            throw new IllegalStateException("material.yml을 읽을 수 없습니다.", e);
         }
         reload();
     }
 
     public static YamlConfiguration getMaterialConfig() {
-        return Config.getConfig(MATERIAL_CONFIG_ID).getConfiguration();
-    }
-
-    public static void saveConfig() {
-        Config.getConfig(MATERIAL_CONFIG_ID).save();
-    }
-
-    public static void reloadConfig() {
-        Config.getConfig(MATERIAL_CONFIG_ID).reload();
-        reload();
+        return config;
     }
 
     public static void reload() {

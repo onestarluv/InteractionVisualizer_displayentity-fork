@@ -22,42 +22,48 @@ package com.loohp.interactionvisualizer.managers;
 
 import com.loohp.interactionvisualizer.InteractionVisualizer;
 import com.loohp.interactionvisualizer.api.InteractionVisualizerAPI.Modules;
-import com.loohp.interactionvisualizer.database.Database;
 import com.loohp.interactionvisualizer.objectholders.EntryKey;
 import com.loohp.interactionvisualizer.objectholders.SynchronizedFilteredCollection;
-import com.loohp.interactionvisualizer.utils.ArrayUtils;
-import net.md_5.bungee.api.ChatColor;
-import org.awaitility.Awaitility;
-import org.awaitility.core.ConditionTimeoutException;
+import com.loohp.platformscheduler.Scheduler;
 import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 
+/**
+ * 플레이어별 시각효과 켜기/끄기 설정.
+ * 기본값은 전부 꺼짐이고, 플레이어가 켠 항목만 PDC에 모듈별 문자열 목록(kokonut_ineteraction:enabled_&lt;모듈&gt;)으로 저장한다.
+ * 파일·DB는 쓰지 않는다. 오프라인 플레이어는 읽을 수 없으므로 전부 꺼짐으로 취급한다.
+ */
 public class PreferenceManager implements Listener, AutoCloseable {
 
-    @SuppressWarnings({"FieldCanBeLocal", "unused"})
+    private static final PersistentDataType<List<String>, List<String>> STRING_LIST = PersistentDataType.LIST.strings();
+
     private final InteractionVisualizer plugin;
     private final List<EntryKey> entries;
-    private final Map<UUID, Map<Modules, BitSet>> preferences;
+    private final Map<UUID, Map<Modules, Set<EntryKey>>> preferences;
+    private final Map<Modules, NamespacedKey> keys;
 
     private final SynchronizedFilteredCollection<Player> backingPlayerList;
 
@@ -66,40 +72,32 @@ public class PreferenceManager implements Listener, AutoCloseable {
     public PreferenceManager(InteractionVisualizer plugin) {
         this.plugin = plugin;
         this.valid = new AtomicBoolean(true);
-        this.entries = Collections.synchronizedList(ArrayUtils.putToArrayList(Database.getBitIndex(), new ArrayList<>()));
+        this.entries = Collections.synchronizedList(new ArrayList<>());
         this.preferences = new ConcurrentHashMap<>();
+        this.keys = new EnumMap<>(Modules.class);
+        for (Modules module : Modules.values()) {
+            keys.put(module, new NamespacedKey(plugin, "enabled_" + module.name().toLowerCase()));
+        }
         this.backingPlayerList = SynchronizedFilteredCollection.from(new LinkedHashSet<>());
         for (Player player : Bukkit.getOnlinePlayers()) {
+            loadPlayer(player);
             backingPlayerList.add(player);
-            loadPlayer(player.getUniqueId(), player.getName(), true);
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
     @Override
     public synchronized void close() {
-        backingPlayerList.clear();
-        for (UUID uuid : preferences.keySet()) {
-            savePlayer(uuid, true);
-        }
-        saveBitmaskIndex();
         valid.set(false);
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            writePlayer(player);
+        }
+        backingPlayerList.clear();
+        preferences.clear();
     }
 
     public boolean isValid() {
         return valid.get();
-    }
-
-    public void saveBitmaskIndex() {
-        kr.gomsv.kokonutCore.api.util.MessageUtil.send(Bukkit.getConsoleSender(), ChatColor.AQUA + "[kokonut_ineteraction] 개인 설정 인덱스를 저장하고 있습니다. 서버를 종료하지 마세요.");
-        try {
-            Awaitility.await().atMost(30, TimeUnit.SECONDS).pollInterval(500, TimeUnit.MILLISECONDS).pollDelay(0, TimeUnit.MILLISECONDS).until(() -> !Database.isLocked());
-        } catch (ConditionTimeoutException e) {
-            kr.gomsv.kokonutCore.api.util.MessageUtil.send(Bukkit.getConsoleSender(), ChatColor.YELLOW + "데이터베이스 잠금이 30초 이상 지속되어 개인 설정 저장을 다시 시도합니다.");
-        }
-        Database.setLocked(true);
-        Database.setBitIndex(ArrayUtils.putToMap(entries, new HashMap<>()));
-        Database.setLocked(false);
     }
 
     public void registerEntry(EntryKey entryKey) {
@@ -114,93 +112,79 @@ public class PreferenceManager implements Listener, AutoCloseable {
     }
 
     public void registerEntry(List<EntryKey> entryKeys) {
-        if (!entryKeys.isEmpty()) {
-            synchronized (entries) {
-                try {
-                    Awaitility.await().atMost(30, TimeUnit.SECONDS).pollInterval(500, TimeUnit.MILLISECONDS).pollDelay(0, TimeUnit.MILLISECONDS).until(() -> !Database.isLocked());
-                } catch (ConditionTimeoutException e) {
-                    kr.gomsv.kokonutCore.api.util.MessageUtil.send(Bukkit.getConsoleSender(), ChatColor.YELLOW + "데이터베이스 잠금이 30초 이상 지속되어 개인 설정 저장을 다시 시도합니다.");
+        synchronized (entries) {
+            for (EntryKey entry : entryKeys) {
+                if (!entries.contains(entry)) {
+                    entries.add(entry);
                 }
-                Database.setLocked(true);
-                List<EntryKey> updatedEntries = ArrayUtils.putToArrayList(Database.getBitIndex(), new ArrayList<>());
-                entries.clear();
-                entries.addAll(updatedEntries);
-                boolean changes = false;
-                for (EntryKey entry : entryKeys) {
-                    if (!entries.contains(entry)) {
-                        changes = true;
-                        entries.add(entry);
-                    }
-                }
-                if (changes) {
-                    Database.setBitIndex(ArrayUtils.putToMap(entries, new HashMap<>()));
-                }
-                Database.setLocked(false);
             }
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onJoinEvent(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        loadPlayer(player);
         backingPlayerList.add(player);
-        InteractionVisualizer.asyncExecutorManager.runTaskAsynchronously(() -> {
-            loadPlayer(player.getUniqueId(), player.getName(), true);
-            updatePlayer(player, false);
-        });
+        InteractionVisualizer.asyncExecutorManager.runTaskAsynchronously(() -> updatePlayer(player, false));
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onQuitEvent(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         backingPlayerList.remove(player);
-        InteractionVisualizer.asyncExecutorManager.runTaskAsynchronously(() -> {
-            savePlayer(event.getPlayer().getUniqueId(), true);
-        });
+        writePlayer(player);
+        preferences.remove(player.getUniqueId());
     }
 
-    public void loadPlayer(UUID uuid, String name, boolean createIfNotFound) {
-        if (createIfNotFound) {
-            boolean newPlayer = false;
-            if (!Database.playerExists(uuid)) {
-                Database.createPlayer(uuid, name);
-                newPlayer = true;
-            }
-            Map<Modules, BitSet> info = Database.getPlayerInfo(uuid);
-            preferences.put(uuid, info);
-            if (newPlayer && InteractionVisualizer.defaultDisabledAll) {
-                setPlayerAllPreference(uuid, false, false);
-                savePlayer(uuid, false);
-            }
-        } else {
-            if (Database.playerExists(uuid)) {
-                Map<Modules, BitSet> info = Database.getPlayerInfo(uuid);
-                preferences.put(uuid, info);
-            }
-        }
-    }
-
-    public void savePlayer(UUID uuid, boolean unload) {
-        Map<Modules, BitSet> info = unload ? preferences.remove(uuid) : preferences.get(uuid);
-        if (info != null) {
-            for (Entry<Modules, BitSet> entry : info.entrySet()) {
-                switch (entry.getKey()) {
-                    case HOLOGRAM:
-                        Database.setHologram(uuid, entry.getValue());
-                        break;
-                    case ITEMDROP:
-                        Database.setItemDrop(uuid, entry.getValue());
-                        break;
-                    case ITEMSTAND:
-                        Database.setItemStand(uuid, entry.getValue());
-                        break;
+    /** PDC에서 읽어 메모리에 올린다. 플레이어 스레드에서 호출. */
+    private void loadPlayer(Player player) {
+        PersistentDataContainer pdc = player.getPersistentDataContainer();
+        Map<Modules, Set<EntryKey>> info = new EnumMap<>(Modules.class);
+        for (Modules module : Modules.values()) {
+            Set<EntryKey> enabled = ConcurrentHashMap.newKeySet();
+            List<String> values = pdc.get(keys.get(module), STRING_LIST);
+            if (values != null) {
+                for (String value : values) {
+                    try {
+                        enabled.add(new EntryKey(value));
+                    } catch (IllegalArgumentException ignored) {
+                    }
                 }
             }
+            info.put(module, enabled);
+        }
+        preferences.put(player.getUniqueId(), info);
+    }
+
+    /** 메모리 값을 PDC에 쓴다. 플레이어 스레드에서 호출. */
+    private void writePlayer(Player player) {
+        Map<Modules, Set<EntryKey>> info = preferences.get(player.getUniqueId());
+        if (info == null) {
+            return;
+        }
+        PersistentDataContainer pdc = player.getPersistentDataContainer();
+        for (Map.Entry<Modules, Set<EntryKey>> entry : info.entrySet()) {
+            NamespacedKey key = keys.get(entry.getKey());
+            if (entry.getValue().isEmpty()) {
+                pdc.remove(key);
+            } else {
+                pdc.set(key, STRING_LIST, entry.getValue().stream().map(EntryKey::toString).sorted().toList());
+            }
         }
     }
 
-    public void unloadPlayerWithoutSaving(UUID uuid) {
-        preferences.remove(uuid);
+    /** 설정이 바뀌면 플레이어 스레드에서 PDC에 반영한다. */
+    private void saveLater(UUID uuid) {
+        Player player = Bukkit.getPlayer(uuid);
+        if (player == null || !valid.get()) {
+            return;
+        }
+        Scheduler.runTask(plugin, () -> {
+            if (player.isOnline()) {
+                writePlayer(player);
+            }
+        }, player);
     }
 
     public void updatePlayer(Player player, boolean reset) {
@@ -216,21 +200,20 @@ public class PreferenceManager implements Listener, AutoCloseable {
     }
 
     public List<EntryKey> getRegisteredEntries() {
-        return Collections.unmodifiableList(entries);
+        synchronized (entries) {
+            return List.copyOf(entries);
+        }
     }
 
     public boolean getPlayerPreference(UUID uuid, Modules module, EntryKey entry) {
-        int i = entries.indexOf(entry);
-        if (i < 0) {
+        if (!entries.contains(entry)) {
             return false;
         }
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            BitSet bitset = info.get(module);
-            return !bitset.get(i);
-        } else {
+        Map<Modules, Set<EntryKey>> info = preferences.get(uuid);
+        if (info == null) {
             return false;
         }
+        return info.get(module).contains(entry);
     }
 
     public Map<Modules, Map<EntryKey, Boolean>> getPlayerPreferences(UUID uuid) {
@@ -245,180 +228,146 @@ public class PreferenceManager implements Listener, AutoCloseable {
         return preferences;
     }
 
-    public void setPlayerPreference(UUID uuid, Modules module, EntryKey entry, boolean enabled, boolean update) {
-        int i = entries.indexOf(entry);
-        if (i < 0) {
+    private void set(UUID uuid, Modules module, EntryKey entry, boolean enabled) {
+        if (!entries.contains(entry)) {
             return;
         }
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            BitSet bitset = info.get(module);
-            bitset.set(i, !enabled);
+        Map<Modules, Set<EntryKey>> info = preferences.get(uuid);
+        if (info == null) {
+            return;
         }
+        if (enabled) {
+            info.get(module).add(entry);
+        } else {
+            info.get(module).remove(entry);
+        }
+    }
+
+    private void changed(UUID uuid, boolean update) {
+        saveLater(uuid);
         if (update) {
             Player player = Bukkit.getPlayer(uuid);
             if (player != null) {
                 updatePlayer(player, true);
             }
         }
+    }
+
+    public void setPlayerPreference(UUID uuid, Modules module, EntryKey entry, boolean enabled, boolean update) {
+        set(uuid, module, entry, enabled);
+        changed(uuid, update);
     }
 
     public void setPlayerAllPreference(UUID uuid, Modules module, boolean enabled, boolean update) {
         for (EntryKey entry : getRegisteredEntries()) {
-            setPlayerPreference(uuid, module, entry, enabled, false);
+            set(uuid, module, entry, enabled);
         }
-        if (update) {
-            Player player = Bukkit.getPlayer(uuid);
-            if (player != null) {
-                updatePlayer(player, true);
-            }
-        }
+        changed(uuid, update);
     }
 
     public void setPlayerAllPreference(UUID uuid, EntryKey entry, boolean enabled, boolean update) {
         for (Modules module : Modules.values()) {
-            setPlayerPreference(uuid, module, entry, enabled, false);
+            set(uuid, module, entry, enabled);
         }
-        if (update) {
-            Player player = Bukkit.getPlayer(uuid);
-            if (player != null) {
-                updatePlayer(player, true);
-            }
-        }
+        changed(uuid, update);
     }
 
     public void setPlayerAllPreference(UUID uuid, boolean enabled, boolean update) {
         for (Modules module : Modules.values()) {
             for (EntryKey entry : getRegisteredEntries()) {
-                setPlayerPreference(uuid, module, entry, enabled, false);
+                set(uuid, module, entry, enabled);
             }
         }
-        if (update) {
-            Player player = Bukkit.getPlayer(uuid);
-            if (player != null) {
-                updatePlayer(player, true);
-            }
+        changed(uuid, update);
+    }
+
+    private boolean disabled(UUID uuid, Modules module, EntryKey entry) {
+        Map<Modules, Set<EntryKey>> info = preferences.get(uuid);
+        return info == null || !info.get(module).contains(entry);
+    }
+
+    private long disabledCount(UUID uuid, Modules module) {
+        Map<Modules, Set<EntryKey>> info = preferences.get(uuid);
+        if (info == null) {
+            return getRegisteredEntries().size();
         }
+        Set<EntryKey> enabled = info.get(module);
+        return getRegisteredEntries().stream().filter(entry -> !enabled.contains(entry)).count();
     }
 
     public boolean hasAnyPreferenceDisabled(UUID uuid, Modules module) {
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            BitSet bitset = info.get(module);
-            return bitset.cardinality() > 0;
-        }
-        return false;
+        return disabledCount(uuid, module) > 0;
     }
 
     public boolean hasAnyPreferenceDisabled(UUID uuid, EntryKey entry) {
-        int i = entries.indexOf(entry);
-        if (i < 0) {
+        if (!entries.contains(entry)) {
             return false;
         }
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            for (BitSet bitset : info.values()) {
-                if (bitset.get(i)) {
-                    return true;
-                }
+        for (Modules module : Modules.values()) {
+            if (disabled(uuid, module, entry)) {
+                return true;
             }
         }
         return false;
     }
 
     public boolean hasAnyPreferenceDisabled(UUID uuid) {
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            for (BitSet bitset : info.values()) {
-                if (bitset.cardinality() > 0) {
-                    return true;
-                }
+        for (Modules module : Modules.values()) {
+            if (hasAnyPreferenceDisabled(uuid, module)) {
+                return true;
             }
         }
         return false;
     }
 
     public boolean hasAnyPreferenceEnabled(UUID uuid, Modules module) {
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            BitSet bitset = info.get(module);
-            for (int i = 0; i < entries.size(); i++) {
-                if (!bitset.get(i)) {
-                    return true;
-                }
-            }
+        if (!preferences.containsKey(uuid)) {
+            return false;
         }
-        return false;
+        return disabledCount(uuid, module) < getRegisteredEntries().size();
     }
 
     public boolean hasAnyPreferenceEnabled(UUID uuid, EntryKey entry) {
-        int i = entries.indexOf(entry);
-        if (i < 0) {
+        if (!entries.contains(entry) || !preferences.containsKey(uuid)) {
             return false;
         }
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            for (BitSet bitset : info.values()) {
-                if (!bitset.get(i)) {
-                    return true;
-                }
+        for (Modules module : Modules.values()) {
+            if (!disabled(uuid, module, entry)) {
+                return true;
             }
         }
         return false;
     }
 
     public boolean hasAnyPreferenceEnabled(UUID uuid) {
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            for (BitSet bitset : info.values()) {
-                for (int i = 0; i < entries.size(); i++) {
-                    if (!bitset.get(i)) {
-                        return true;
-                    }
-                }
+        for (Modules module : Modules.values()) {
+            if (hasAnyPreferenceEnabled(uuid, module)) {
+                return true;
             }
         }
         return false;
     }
 
     public boolean hasAllPreferenceEnabled(UUID uuid, Modules module) {
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            BitSet bitset = info.get(module);
-            for (int i = 0; i < entries.size(); i++) {
-                if (bitset.get(i)) {
-                    return false;
-                }
-            }
-        }
-        return true;
+        return disabledCount(uuid, module) == 0;
     }
 
     public boolean hasAllPreferenceEnabled(UUID uuid, EntryKey entry) {
-        int i = entries.indexOf(entry);
-        if (i < 0) {
+        if (!entries.contains(entry)) {
             return false;
         }
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            for (BitSet bitset : info.values()) {
-                if (bitset.get(i)) {
-                    return false;
-                }
+        for (Modules module : Modules.values()) {
+            if (disabled(uuid, module, entry)) {
+                return false;
             }
         }
         return true;
     }
 
     public boolean hasAllPreferenceEnabled(UUID uuid) {
-        Map<Modules, BitSet> info = preferences.get(uuid);
-        if (info != null) {
-            for (BitSet bitset : info.values()) {
-                for (int i = 0; i < entries.size(); i++) {
-                    if (bitset.get(i)) {
-                        return false;
-                    }
-                }
+        for (Modules module : Modules.values()) {
+            if (!hasAllPreferenceEnabled(uuid, module)) {
+                return false;
             }
         }
         return true;

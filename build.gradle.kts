@@ -35,16 +35,13 @@ dependencies {
     implementation("com.loohp:PlatformScheduler:1.0.0")
     implementation("com.loohp:YamlConfiguration:1.0.1.4")
     implementation("com.googlecode.json-simple:json-simple:1.1.1")
-    implementation("org.awaitility:awaitility:4.2.1")
     implementation("org.apache.commons:commons-text:1.11.0")
     implementation("commons-lang:commons-lang:2.6")
-    implementation("org.apache.commons:commons-compress:1.21")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly(files("common/lib/LightAPI-fork-3.5.2.jar"))
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testRuntimeOnly("org.xerial:sqlite-jdbc:3.51.3.0")
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -61,7 +58,7 @@ tasks.processResources {
 tasks.shadowJar {
     archiveClassifier.set("")
     mergeServiceFiles()
-    listOf("com.loohp.platformscheduler", "com.loohp.yamlconfiguration", "org.apache.commons", "org.awaitility", "org.json.simple").forEach {
+    listOf("com.loohp.platformscheduler", "com.loohp.yamlconfiguration", "org.apache.commons", "org.json.simple").forEach {
         relocate(it, "com.loohp.interactionvisualizer.libs.$it")
     }
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")

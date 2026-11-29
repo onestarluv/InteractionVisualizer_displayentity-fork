@@ -3,9 +3,6 @@ package com.loohp.interactionvisualizer.config;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.io.File;
-import java.io.IOException;
-import com.loohp.yamlconfiguration.YamlConfiguration;
 
 /** Immutable configuration shared by the whole server; independent of player preferences. */
 public record ServerSettings(Map<String, Object> values) {
@@ -27,23 +24,6 @@ public record ServerSettings(Map<String, Object> values) {
         return value;
     }
 
-    /** Import existing server settings without rewriting or deleting the user's file. */
-    public static ServerSettings importLegacy(File file) throws IOException {
-        if (!file.isFile()) return INSTANCE;
-        YamlConfiguration legacy = new YamlConfiguration(file, false, false);
-        Map<String, Object> values = new LinkedHashMap<>(INSTANCE.values());
-        try (var stream = ServerSettings.class.getClassLoader().getResourceAsStream("legacy-command-messages.yml")) {
-            YamlConfiguration oldDefaults = stream == null ? null : new YamlConfiguration(stream);
-            for (var entry : legacy.getValues(true).entrySet()) {
-                String path = entry.getKey();
-                if (!legacy.isConfigurationSection(path) && entry.getValue() != null) {
-                    if (oldDefaults != null && entry.getValue().equals(oldDefaults.get(path)) && values.containsKey(path)) continue;
-                    values.put(path, entry.getValue());
-                }
-            }
-        }
-        return new ServerSettings(values);
-    }
 
     private static ServerSettings defaults() {
         Map<String, Object> values = new LinkedHashMap<>();

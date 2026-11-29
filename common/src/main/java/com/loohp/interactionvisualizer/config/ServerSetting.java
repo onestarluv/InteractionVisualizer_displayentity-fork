@@ -2,12 +2,6 @@ package com.loohp.interactionvisualizer.config;
 
 /** Server-wide settings. Edit these values and rebuild to change configuration. */
 public enum ServerSetting {
-    DATABASE_TYPE("Database.Type", "SQLITE"),
-    DATABASE_MYSQL_HOST("Database.MYSQL.Host", "localhost"),
-    DATABASE_MYSQL_PORT("Database.MYSQL.Port", 3306),
-    DATABASE_MYSQL_DATABASE("Database.MYSQL.Database", "InteractionVisualizer"),
-    DATABASE_MYSQL_USERNAME("Database.MYSQL.Username", "mysql"),
-    DATABASE_MYSQL_PASSWORD("Database.MYSQL.Password", "password"),
     MESSAGES_NOPERMISSION("Messages.NoPermission", "&c이 명령어를 사용할 권한이 없습니다."),
     MESSAGES_RELOAD("Messages.Reload", "&aInteractionVisualizer 설정을 다시 불러왔습니다."),
     MESSAGES_TOGGLE_USAGE("Messages.Toggle.Usage", "&c사용법: /시각효과 토글 <블록/전체> [켜기/끄기] [플레이어]"),
@@ -41,7 +35,6 @@ public enum ServerSetting {
     MESSAGES_ENTRYNAME_INTERACTIONVISUALIZER_DROPPER("Messages.EntryName.interactionvisualizer:dropper", "공급기"),
     MESSAGES_ENTRYNAME_INTERACTIONVISUALIZER_HOPPER("Messages.EntryName.interactionvisualizer:hopper", "호퍼"),
     MESSAGES_ENTRYNAME_INTERACTIONVISUALIZER_BEACON("Messages.EntryName.interactionvisualizer:beacon", "신호기"),
-    MESSAGES_ENTRYNAME_INTERACTIONVISUALIZER_NOTE_BLOCK("Messages.EntryName.interactionvisualizer:note_block", "소리 블록"),
     MESSAGES_ENTRYNAME_INTERACTIONVISUALIZER_JUKEBOX("Messages.EntryName.interactionvisualizer:jukebox", "주크박스"),
     MESSAGES_ENTRYNAME_INTERACTIONVISUALIZER_SMITHING_TABLE("Messages.EntryName.interactionvisualizer:smithing_table", "대장장이 작업대"),
     MESSAGES_ENTRYNAME_INTERACTIONVISUALIZER_BEE_NEST("Messages.EntryName.interactionvisualizer:bee_nest", "벌집"),
@@ -139,7 +132,6 @@ public enum ServerSetting {
     BLOCKS_LECTERN_OPTIONS_LINE1("Blocks.Lectern.Options.Line1", "&e{Title}"),
     BLOCKS_LECTERN_OPTIONS_LINE2("Blocks.Lectern.Options.Line2", "&7&o- {Author}"),
     BLOCKS_LOOM_ENABLED("Blocks.Loom.Enabled", true),
-    BLOCKS_NOTEBLOCK_ENABLED("Blocks.NoteBlock.Enabled", true),
     BLOCKS_SHULKERBOX_ENABLED("Blocks.ShulkerBox.Enabled", true),
     BLOCKS_SMITHINGTABLE_ENABLED("Blocks.SmithingTable.Enabled", true),
     BLOCKS_SMOKER_ENABLED("Blocks.Smoker.Enabled", true),
@@ -183,7 +175,6 @@ public enum ServerSetting {
     MODULES_ITEMDROP_OVERRIDINGDISABLED("Modules.ItemDrop.OverridingDisabled", java.util.List.of()),
     MODULES_HOLOGRAM_ENABLED("Modules.Hologram.Enabled", true),
     MODULES_HOLOGRAM_OVERRIDINGDISABLED("Modules.Hologram.OverridingDisabled", java.util.List.of()),
-    SETTINGS_DEFAULTDISABLEALL("Settings.DefaultDisableAll", false),
     SETTINGS_SENDALLPACKETSINSYNC("Settings.SendAllPacketsInSync", false),
     SETTINGS_USEHANDSWINGANIMATION("Settings.UseHandSwingAnimation", true),
     SETTINGS_PICKUPANIMATIONPLAYERYOFFSET("Settings.PickupAnimationPlayerYOffset", 0),

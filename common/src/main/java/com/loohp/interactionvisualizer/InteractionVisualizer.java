@@ -22,12 +22,9 @@ package com.loohp.interactionvisualizer;
 
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import com.loohp.interactionvisualizer.api.events.InteractionVisualizerReloadEvent;
-import com.loohp.interactionvisualizer.config.Config;
-import com.loohp.interactionvisualizer.database.Database;
 import com.loohp.interactionvisualizer.managers.AsyncExecutorManager;
 import com.loohp.interactionvisualizer.managers.LightManager;
 import com.loohp.interactionvisualizer.managers.MaterialManager;
-import com.loohp.interactionvisualizer.managers.MusicManager;
 import com.loohp.interactionvisualizer.managers.PacketManager;
 import com.loohp.interactionvisualizer.managers.PreferenceManager;
 import com.loohp.interactionvisualizer.managers.TaskManager;
@@ -52,8 +49,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -105,7 +100,6 @@ public class InteractionVisualizer extends JavaPlugin {
     public static boolean hideIfObstructed = false;
 
     public static boolean allPacketsSync = false;
-    public static boolean defaultDisabledAll = false;
 
     public static ILightManager lightManager;
     public static PreferenceManager preferenceManager;
@@ -160,19 +154,8 @@ public class InteractionVisualizer extends JavaPlugin {
             openinv = true;
         }
 
-        if (!getDataFolder().exists()) {
-            getDataFolder().mkdirs();
-        }
         loadConfig();
 
-        MusicManager.setup();
-        try {
-            Database.setup();
-        } catch (RuntimeException e) {
-            getLogger().log(java.util.logging.Level.SEVERE, "데이터베이스 초기화에 실패하여 플러그인을 중지합니다.", e);
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
         preferenceManager = new PreferenceManager(this);
         TaskManager.setup();
         TileEntityManager._init_();
@@ -244,11 +227,7 @@ public class InteractionVisualizer extends JavaPlugin {
     }
 
     public void loadConfig() {
-        try {
-            serverSettings = ServerSettings.importLegacy(new File(getDataFolder(), "config.yml"));
-        } catch (IOException e) {
-            throw new IllegalStateException("기존 서버 설정을 읽을 수 없습니다. 기존 파일은 보존됩니다.", e);
-        }
+        serverSettings = ServerSettings.INSTANCE;
 
         itemStandEnabled = getConfiguration().getBoolean("Modules.ItemStand.Enabled");
         itemDropEnabled = getConfiguration().getBoolean("Modules.ItemDrop.Enabled");
@@ -284,7 +263,6 @@ public class InteractionVisualizer extends JavaPlugin {
         }
 
         allPacketsSync = getConfiguration().getBoolean("Settings.SendAllPacketsInSync");
-        defaultDisabledAll = getConfiguration().getBoolean("Settings.DefaultDisableAll");
 
         getServer().getPluginManager().callEvent(new InteractionVisualizerReloadEvent());
     }

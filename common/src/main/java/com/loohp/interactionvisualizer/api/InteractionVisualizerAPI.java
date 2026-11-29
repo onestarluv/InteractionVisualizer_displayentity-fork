@@ -21,7 +21,6 @@
 package com.loohp.interactionvisualizer.api;
 
 import com.loohp.interactionvisualizer.InteractionVisualizer;
-import com.loohp.interactionvisualizer.config.Config;
 import com.loohp.interactionvisualizer.entityholders.ArmorStand;
 import com.loohp.interactionvisualizer.entityholders.Item;
 import com.loohp.interactionvisualizer.managers.PacketManager;
@@ -172,10 +171,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return hasPlayerEnabledModule(player, module, entry);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = hasPlayerEnabledModule(player, module, entry);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return hasPlayerEnabledModule(player, module, entry);
         }
     }
 
@@ -189,10 +185,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAnyPreferenceDisabled(uuid, module);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAnyPreferenceDisabled(uuid, module);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAnyPreferenceDisabled(uuid, module);
         }
     }
 
@@ -206,10 +199,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAnyPreferenceDisabled(uuid, entry);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAnyPreferenceDisabled(uuid, entry);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAnyPreferenceDisabled(uuid, entry);
         }
     }
 
@@ -223,10 +213,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAnyPreferenceDisabled(uuid);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAnyPreferenceDisabled(uuid);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAnyPreferenceDisabled(uuid);
         }
     }
 
@@ -240,10 +227,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAnyPreferenceEnabled(uuid, module);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAnyPreferenceEnabled(uuid, module);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAnyPreferenceEnabled(uuid, module);
         }
     }
 
@@ -257,10 +241,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAnyPreferenceEnabled(uuid, entry);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAnyPreferenceEnabled(uuid, entry);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAnyPreferenceEnabled(uuid, entry);
         }
     }
 
@@ -274,10 +255,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAnyPreferenceEnabled(uuid);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAnyPreferenceEnabled(uuid);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAnyPreferenceEnabled(uuid);
         }
     }
 
@@ -291,10 +269,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAllPreferenceEnabled(uuid, module);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAllPreferenceEnabled(uuid, module);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAllPreferenceEnabled(uuid, module);
         }
     }
 
@@ -308,10 +283,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAllPreferenceEnabled(uuid, entry);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAllPreferenceEnabled(uuid, entry);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAllPreferenceEnabled(uuid, entry);
         }
     }
 
@@ -325,10 +297,7 @@ public class InteractionVisualizerAPI {
         if (player != null) {
             return getPreferenceManager().hasAllPreferenceEnabled(uuid);
         } else {
-            InteractionVisualizer.preferenceManager.loadPlayer(uuid, "", false);
-            boolean value = getPreferenceManager().hasAllPreferenceEnabled(uuid);
-            InteractionVisualizer.preferenceManager.unloadPlayerWithoutSaving(uuid);
-            return value;
+            return getPreferenceManager().hasAllPreferenceEnabled(uuid);
         }
     }
 
@@ -648,8 +617,7 @@ public class InteractionVisualizerAPI {
         MAIN("config.yml"),
         MATERIAL("material.yml"),
         EFFECTS("effect.yml"),
-        ENCHANTMENT("enchantment.yml"),
-        MUSIC("music.yml");
+        ENCHANTMENT("enchantment.yml");
 
         public static ConfiguationType fromConfigFileName(String filename) {
             for (ConfiguationType cfgtype : ConfiguationType.values()) {

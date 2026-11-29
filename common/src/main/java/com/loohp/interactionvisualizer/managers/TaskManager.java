@@ -48,7 +48,6 @@ import com.loohp.interactionvisualizer.blocks.HopperDisplay;
 import com.loohp.interactionvisualizer.blocks.JukeBoxDisplay;
 import com.loohp.interactionvisualizer.blocks.LecternDisplay;
 import com.loohp.interactionvisualizer.blocks.LoomDisplay;
-import com.loohp.interactionvisualizer.blocks.NoteBlockDisplay;
 import com.loohp.interactionvisualizer.blocks.ShulkerBoxDisplay;
 import com.loohp.interactionvisualizer.blocks.SmithingTableDisplay;
 import com.loohp.interactionvisualizer.blocks.SmokerDisplay;
@@ -104,7 +103,6 @@ public class TaskManager {
     public static boolean jukebox;
     public static boolean lectern;
     public static boolean loom;
-    public static boolean noteblock;
     public static boolean shulkerbox;
     public static boolean smoker;
     public static boolean soulcampfire;
@@ -145,7 +143,6 @@ public class TaskManager {
         jukebox = false;
         lectern = false;
         loom = false;
-        noteblock = false;
         shulkerbox = false;
         smoker = false;
         soulcampfire = false;
@@ -317,12 +314,6 @@ public class TaskManager {
             beacon = true;
         }
 
-        if (getConfig().getBoolean("Blocks.NoteBlock.Enabled")) {
-            NoteBlockDisplay nbd = new NoteBlockDisplay();
-            keys.add(nbd.registerNative());
-            Bukkit.getPluginManager().registerEvents(nbd, plugin);
-            noteblock = true;
-        }
 
         if (getConfig().getBoolean("Blocks.JukeBox.Enabled")) {
             JukeBoxDisplay jbd = new JukeBoxDisplay();
