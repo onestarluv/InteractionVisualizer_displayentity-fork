@@ -205,7 +205,7 @@ public class InteractionVisualizer extends JavaPlugin {
         }
 
         if (!PacketManager.active.isEmpty() && !Bukkit.getOnlinePlayers().isEmpty()) {
-            kr.gomsv.kokonutCore.api.util.MessageUtil.send(getServer().getConsoleSender(), ChatColor.YELLOW + "[kokonut_ineteraction] 플러그인 리로드를 감지해 표시 엔티티를 제거합니다. 문제가 생기면 서버를 재시작하세요.");
+            kr.gomsv.kokonutCore.api.util.MessageUtil.send(getServer().getConsoleSender(), ChatColor.YELLOW + "[kokonut_ineteraction] 플러그인 리로드를 감지해 표시 엔티티를 제거합니다. 문제가 생기면 서버를 재시작하십시오.");
             int[] entityIdArray = PacketManager.active.keySet().stream().mapToInt(each -> each.getEntityId()).toArray();
             Object[] packets = NMS.getInstance().createEntityDestroyPacket(entityIdArray);
 

@@ -105,7 +105,7 @@ public class Commands implements CommandExecutor, TabCompleter {
             }
             Player player = request.player() == null ? (sender instanceof Player self ? self : null) : Bukkit.getPlayerExact(request.player());
             if (player == null) {
-                kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColor.RED + (request.player() == null ? "콘솔에서는 대상 플레이어를 지정하세요." : "해당 플레이어가 접속 중이 아닙니다."));
+                kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColor.RED + (request.player() == null ? "콘솔에서는 대상 플레이어를 지정하십시오." : "해당 플레이어가 접속 중이 아닙니다."));
                 return true;
             }
             if (sender instanceof Player && !player.equals(sender) && !sender.hasPermission("interactionvisualizer.toggle.others")) {
@@ -125,14 +125,14 @@ public class Commands implements CommandExecutor, TabCompleter {
                     group = InteractionVisualizerAPI.getUserFriendlyName(entry);
                 }
             } catch (IllegalArgumentException e) {
-                kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColor.RED + "지원하지 않는 블록 또는 항목입니다. 자동완성에서 선택하세요.");
+                kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColor.RED + "지원하지 않는 블록 또는 항목입니다. 자동완성에서 선택하십시오.");
                 return true;
             }
             InteractionVisualizer.asyncExecutorManager.runTaskAsynchronously(() -> Toggle.toggleAll(sender, player, request.enabled(), group, entries));
             return true;
         }
         if (args[0].equalsIgnoreCase("ethereal")) {
-            Component text = Component.text("그녀는 상상 속에 있어요~~");
+            Component text = Component.text("그녀는 상상 속에 있습니다~~");
             text = text.color(NamedTextColor.YELLOW);
             Component bone = LegacyComponentSerializer.legacySection().deserialize("\u00a7eNana's Bone\n\u00a77Lost \u00a76In-\u00a7dMaginary~~");
             text = text.hoverEvent(HoverEvent.showText(bone)).clickEvent(ClickEvent.openUrl("https://www.instagram.com/narliar/"));
@@ -140,7 +140,7 @@ public class Commands implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColor.RED + "알 수 없는 명령어입니다. /시각효과 토글 <블록/전체> [켜기/끄기]를 사용하세요.");
+        kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColor.RED + "알 수 없는 명령어입니다. /시각효과 토글 <블록/전체> [켜기/끄기]를 사용하십시오.");
         return true;
     }
 
