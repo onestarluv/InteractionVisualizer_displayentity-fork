@@ -38,7 +38,6 @@ public class TileEntity {
         TILE_ENTITY_TYPES.put("BURNING_FURNACE", TileEntityType.FURNACE);
         TILE_ENTITY_TYPES.put("SMOKER", TileEntityType.SMOKER);
         TILE_ENTITY_TYPES.put("BEACON", TileEntityType.BEACON);
-        TILE_ENTITY_TYPES.put("JUKEBOX", TileEntityType.JUKEBOX);
         TILE_ENTITY_TYPES.put("BEE_NEST", TileEntityType.BEE_NEST);
         TILE_ENTITY_TYPES.put("BEEHIVE", TileEntityType.BEEHIVE);
         TILE_ENTITY_TYPES.put("LECTERN", TileEntityType.LECTERN);
@@ -146,7 +145,6 @@ public class TileEntity {
         FURNACE,
         SMOKER,
         BEACON,
-        JUKEBOX,
         BEE_NEST,
         BEEHIVE,
         LECTERN,

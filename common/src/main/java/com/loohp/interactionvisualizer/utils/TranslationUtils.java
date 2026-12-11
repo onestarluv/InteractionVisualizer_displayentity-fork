@@ -43,11 +43,4 @@ public class TranslationUtils {
         }
     }
 
-    public static String getRecord(String type) {
-        if (!type.contains("MUSIC_DISC_")) {
-            return null;
-        }
-        return "jukebox_song.minecraft." + type.toLowerCase().substring("music_disc_".length());
-    }
-
 }

@@ -74,6 +74,8 @@ public final class ToggleGui implements Listener {
             case "BANNER" -> Material.WHITE_BANNER;
             case "ITEM" -> Material.DIAMOND;
             case "VILLAGER" -> Material.VILLAGER_SPAWN_EGG;
+            case "SHIPPING_BIN" -> Material.EMERALD;
+            case "SEED_CONVERTER" -> Material.WHEAT_SEEDS;
             default -> {
                 Material material = Material.matchMaterial(key);
                 yield material == null || material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR ? Material.PAPER : material;

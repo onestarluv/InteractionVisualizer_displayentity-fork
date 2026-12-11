@@ -364,17 +364,6 @@ public class Charts {
             }
         }));
 
-        metrics.addCustomChart(new Metrics.SimplePie("jukebox_enabled", new Callable<String>() {
-            @Override
-            public String call() throws Exception {
-                String string = "Disabled";
-                if (InteractionVisualizer.plugin.getConfiguration().getBoolean("Blocks.JukeBox.Enabled")) {
-                    string = "Enabled";
-                }
-                return string;
-            }
-        }));
-
         metrics.addCustomChart(new Metrics.SimplePie("item_enabled", new Callable<String>() {
             @Override
             public String call() throws Exception {

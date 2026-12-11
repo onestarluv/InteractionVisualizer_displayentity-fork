@@ -53,17 +53,35 @@ import java.util.function.BooleanSupplier;
 
 /**
  * 플레이어별 시각효과 켜기/끄기 설정.
- * 기본값은 전부 꺼짐이고, 플레이어가 켠 항목만 PDC에 모듈별 문자열 목록(kokonut_ineteraction:enabled_&lt;모듈&gt;)으로 저장한다.
+ * 켠 항목만 PDC에 모듈별 문자열 목록(kokonut_ineteraction:enabled_&lt;모듈&gt;)으로 저장한다.
+ * 기본값: {@link #DEFAULT_ENABLED}(제작대·상자·큰 상자·모루·셜커 상자·아이템·통)과 {@link #KOKONUT_ENTRIES}는 켜짐, 나머지는 꺼짐.
+ * {@link #KOKONUT_ENTRIES}는 이 플러그인이 그리지 않는 에고버스 표시(판매 상자 남은 시간 = Kokonut_UI ShippingBins,
+ * 장인 설비(씨앗 변환기·치즈 생산기) 결과물·남은 시간 = Kokonut_Contents ArtisanMachine)의 켜기/끄기 칸이다. 그 플러그인들이
+ * {@code InteractionVisualizerAPI.hasAnyPreferenceEnabled(uuid, entry)}로 읽어 플레이어별로 보이거나 숨긴다.
+ * 기본값은 접속 시 표식(kokonut_ineteraction:{@value #DEFAULTS_MARKER})이 없는 플레이어에게 한 번만 넣고,
+ * 그 뒤로는 플레이어가 끈 상태를 그대로 유지한다. 기본 목록을 바꾸면 표식 이름의 버전을 올린다.
  * 파일·DB는 쓰지 않는다. 오프라인 플레이어는 읽을 수 없으므로 전부 꺼짐으로 취급한다.
  */
 public class PreferenceManager implements Listener, AutoCloseable {
 
     private static final PersistentDataType<List<String>, List<String>> STRING_LIST = PersistentDataType.LIST.strings();
 
+    /** 처음 접속(또는 기본값 도입 전 플레이어)에게 켜 주는 항목. 모든 모듈(홀로그램·아이템·드롭 아이템)에 적용. */
+    public static final List<EntryKey> DEFAULT_ENABLED = List.of(
+            new EntryKey("crafting_table"), new EntryKey("chest"), new EntryKey("double_chest"),
+            new EntryKey("anvil"), new EntryKey("shulker_box"), new EntryKey("item"), new EntryKey("barrel"));
+    private static final String DEFAULTS_MARKER = "defaults_v1";
+    /** 다른 에고버스 플러그인이 그리는 표시 (판매 상자, 장인 설비). TaskManager.setup 에서 등록. */
+    public static final List<EntryKey> KOKONUT_ENTRIES = List.of(new EntryKey("shipping_bin"), new EntryKey("seed_converter"));
+    /** KOKONUT_ENTRIES 를 기본으로 켜 준 표식. defaults_v1 을 이미 받은 플레이어에게도 이 둘만 한 번 켠다. */
+    private static final String KOKONUT_DEFAULTS_MARKER = "defaults_kokonut_v1";
+
     private final InteractionVisualizer plugin;
     private final List<EntryKey> entries;
     private final Map<UUID, Map<Modules, Set<EntryKey>>> preferences;
     private final Map<Modules, NamespacedKey> keys;
+    private final NamespacedKey defaultsMarker;
+    private final NamespacedKey kokonutDefaultsMarker;
 
     private final SynchronizedFilteredCollection<Player> backingPlayerList;
 
@@ -78,6 +96,8 @@ public class PreferenceManager implements Listener, AutoCloseable {
         for (Modules module : Modules.values()) {
             keys.put(module, new NamespacedKey(plugin, "enabled_" + module.name().toLowerCase()));
         }
+        this.defaultsMarker = new NamespacedKey(plugin, DEFAULTS_MARKER);
+        this.kokonutDefaultsMarker = new NamespacedKey(plugin, KOKONUT_DEFAULTS_MARKER);
         this.backingPlayerList = SynchronizedFilteredCollection.from(new LinkedHashSet<>());
         for (Player player : Bukkit.getOnlinePlayers()) {
             loadPlayer(player);
@@ -155,6 +175,24 @@ public class PreferenceManager implements Listener, AutoCloseable {
             info.put(module, enabled);
         }
         preferences.put(player.getUniqueId(), info);
+        boolean changed = false;
+        if (!pdc.has(defaultsMarker)) {
+            for (Set<EntryKey> enabled : info.values()) {
+                enabled.addAll(DEFAULT_ENABLED);
+            }
+            pdc.set(defaultsMarker, PersistentDataType.BYTE, (byte) 1);
+            changed = true;
+        }
+        if (!pdc.has(kokonutDefaultsMarker)) {
+            for (Set<EntryKey> enabled : info.values()) {
+                enabled.addAll(KOKONUT_ENTRIES);
+            }
+            pdc.set(kokonutDefaultsMarker, PersistentDataType.BYTE, (byte) 1);
+            changed = true;
+        }
+        if (changed) {
+            writePlayer(player);
+        }
     }
 
     /** 메모리 값을 PDC에 쓴다. 플레이어 스레드에서 호출. */

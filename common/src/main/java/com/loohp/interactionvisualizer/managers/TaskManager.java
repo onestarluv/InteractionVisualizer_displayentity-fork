@@ -45,7 +45,6 @@ import com.loohp.interactionvisualizer.blocks.EnderchestDisplay;
 import com.loohp.interactionvisualizer.blocks.FurnaceDisplay;
 import com.loohp.interactionvisualizer.blocks.GrindstoneDisplay;
 import com.loohp.interactionvisualizer.blocks.HopperDisplay;
-import com.loohp.interactionvisualizer.blocks.JukeBoxDisplay;
 import com.loohp.interactionvisualizer.blocks.LecternDisplay;
 import com.loohp.interactionvisualizer.blocks.LoomDisplay;
 import com.loohp.interactionvisualizer.blocks.ShulkerBoxDisplay;
@@ -100,7 +99,6 @@ public class TaskManager {
     public static boolean furnace;
     public static boolean grindstone;
     public static boolean hopper;
-    public static boolean jukebox;
     public static boolean lectern;
     public static boolean loom;
     public static boolean shulkerbox;
@@ -140,7 +138,6 @@ public class TaskManager {
         furnace = false;
         grindstone = false;
         hopper = false;
-        jukebox = false;
         lectern = false;
         loom = false;
         shulkerbox = false;
@@ -315,12 +312,6 @@ public class TaskManager {
         }
 
 
-        if (getConfig().getBoolean("Blocks.JukeBox.Enabled")) {
-            JukeBoxDisplay jbd = new JukeBoxDisplay();
-            keys.add(jbd.registerNative());
-            Bukkit.getPluginManager().registerEvents(jbd, plugin);
-            jukebox = true;
-        }
 
         if (getConfig().getBoolean("Blocks.SmithingTable.Enabled")) {
             SmithingTableDisplay std = new SmithingTableDisplay();
@@ -407,6 +398,8 @@ public class TaskManager {
         }
 
         InteractionVisualizer.preferenceManager.registerEntry(keys);
+        // 에고버스 다른 플러그인의 표시 (판매 상자, 장인 설비): 설정 칸만 여기서 만든다.
+        InteractionVisualizer.preferenceManager.registerEntry(PreferenceManager.KOKONUT_ENTRIES);
         InteractionVisualizer.lightManager.run();
         PacketManager.update();
     }
