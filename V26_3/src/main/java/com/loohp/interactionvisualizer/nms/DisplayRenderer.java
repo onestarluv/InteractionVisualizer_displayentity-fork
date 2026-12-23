@@ -30,6 +30,8 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 /** Packet-only render objects. These entities are never added to a server world. */
 final class DisplayRenderer {
+    private static final float DISPLAY_SCALE = 0.75f;
+
     private final Map<Integer, Visual> visuals = new ConcurrentHashMap<>();
     private boolean ticking;
 
@@ -167,7 +169,7 @@ final class DisplayRenderer {
     }
 
     private static Transformation transform(Vector3f offset, Quaternionf rotation, Vector3f scale) {
-        return new Transformation(offset, rotation, scale, new Quaternionf());
+        return new Transformation(offset, rotation, scale.mul(DISPLAY_SCALE), new Quaternionf());
     }
 
     private static final class Visual {
