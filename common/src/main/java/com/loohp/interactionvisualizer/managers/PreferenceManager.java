@@ -28,6 +28,7 @@ import com.loohp.platformscheduler.Scheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -35,7 +36,9 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -60,6 +63,7 @@ import java.util.function.BooleanSupplier;
  * {@code InteractionVisualizerAPI.hasAnyPreferenceEnabled(uuid, entry)}로 읽어 플레이어별로 보이거나 숨긴다.
  * 기본값은 접속 시 표식(kokonut_ineteraction:{@value #DEFAULTS_MARKER})이 없는 플레이어에게 한 번만 넣고,
  * 그 뒤로는 플레이어가 끈 상태를 그대로 유지한다. 기본 목록을 바꾸면 표식 이름의 버전을 올린다.
+ * 서버 사이 이동은 Kokonut_Sync가 PDC를 옮긴다. 접속 순간의 PDC는 이 서버의 옛 값이므로 동기화가 끝나면 다시 읽는다.
  * 파일·DB는 쓰지 않는다. 오프라인 플레이어는 읽을 수 없으므로 전부 꺼짐으로 취급한다.
  */
 public class PreferenceManager implements Listener, AutoCloseable {
@@ -75,6 +79,9 @@ public class PreferenceManager implements Listener, AutoCloseable {
     public static final List<EntryKey> KOKONUT_ENTRIES = List.of(new EntryKey("shipping_bin"), new EntryKey("seed_converter"));
     /** KOKONUT_ENTRIES 를 기본으로 켜 준 표식. defaults_v1 을 이미 받은 플레이어에게도 이 둘만 한 번 켠다. */
     private static final String KOKONUT_DEFAULTS_MARKER = "defaults_kokonut_v1";
+
+    private static final String SYNC_PLUGIN = "Kokonut_Sync";
+    private static final String SYNC_EVENT = "net.william278.husksync.event.BukkitSyncCompleteEvent";
 
     private final InteractionVisualizer plugin;
     private final List<EntryKey> entries;
@@ -104,6 +111,48 @@ public class PreferenceManager implements Listener, AutoCloseable {
             backingPlayerList.add(player);
         }
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        // 다른 플러그인이 모두 켜진 뒤(첫 틱). 플레이어는 그 전에 들어오지 못한다.
+        Scheduler.runTask(plugin, this::hookSync);
+    }
+
+    /** Kokonut_Sync가 있으면 동기화 완료 이벤트를 듣는다. paper-plugin이라 그 플러그인 클래스로더로 찾는다. */
+    private void hookSync() {
+        Plugin sync = Bukkit.getPluginManager().getPlugin(SYNC_PLUGIN);
+        if (sync == null || !sync.isEnabled() || !valid.get()) {
+            return;
+        }
+        try {
+            Class<? extends Event> type = Class.forName(SYNC_EVENT, true, sync.getClass().getClassLoader()).asSubclass(Event.class);
+            Method getUser = type.getMethod("getUser");
+            Bukkit.getPluginManager().registerEvent(type, this, EventPriority.MONITOR, (listener, event) -> {
+                if (!type.isInstance(event)) {
+                    return;
+                }
+                try {
+                    Object user = getUser.invoke(event);
+                    Player player = Bukkit.getPlayer((UUID) user.getClass().getMethod("getUuid").invoke(user));
+                    if (player != null) {
+                        Scheduler.runTask(plugin, () -> reloadPlayer(player), player);
+                    }
+                } catch (ReflectiveOperationException | RuntimeException error) {
+                    plugin.getLogger().warning("시각효과 설정: 동기화 완료 이벤트를 읽지 못했습니다: " + error);
+                }
+            }, plugin);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            plugin.getLogger().warning("시각효과 설정: " + SYNC_PLUGIN + " 동기화 완료를 들을 수 없어 다른 서버에서 바꾼 설정이 늦게 반영될 수 있습니다: " + error);
+        }
+    }
+
+    /** 다른 서버에서 가져온 PDC로 다시 읽고, 달라졌으면 화면의 효과도 다시 보낸다. */
+    private void reloadPlayer(Player player) {
+        if (!valid.get() || !player.isOnline()) {
+            return;
+        }
+        Map<Modules, Set<EntryKey>> before = preferences.get(player.getUniqueId());
+        loadPlayer(player);
+        if (!preferences.get(player.getUniqueId()).equals(before)) {
+            updatePlayer(player, true);
+        }
     }
 
     @Override
