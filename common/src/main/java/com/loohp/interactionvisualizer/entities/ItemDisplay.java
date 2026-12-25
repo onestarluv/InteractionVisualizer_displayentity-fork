@@ -27,7 +27,6 @@ import com.loohp.interactionvisualizer.api.VisualizerRunnableDisplay;
 import com.loohp.interactionvisualizer.api.events.InteractionVisualizerReloadEvent;
 import com.loohp.interactionvisualizer.managers.PlayerLocationManager;
 import com.loohp.interactionvisualizer.nms.NMS;
-import com.loohp.interactionvisualizer.objectholders.BoundingBox;
 import com.loohp.interactionvisualizer.objectholders.EntryKey;
 import com.loohp.interactionvisualizer.objectholders.WrappedIterable;
 import com.loohp.interactionvisualizer.utils.ChatColorUtils;
@@ -57,6 +56,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +64,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
@@ -150,19 +151,44 @@ public class ItemDisplay extends VisualizerRunnableDisplay implements Listener {
                             items.add((Item) entity);
                         }
                     }
-                    for (Item item : items) {
-                        SyncUtils.runAsyncWithSyncCondition(item.getLocation(), item::isValid, () -> tick(item, items));
+                    // Kokonut: most items have nobody to show a label to, so leave them out before any per-item work.
+                    List<Player> players = world.getPlayers();
+                    if (players.isEmpty() || items.isEmpty()) {
+                        continue;
                     }
+                    ItemCrowds crowds = new ItemCrowds();
+                    Map<Item, Location> watched = new HashMap<>();
+                    for (Item item : items) {
+                        Location location = item.getLocation();
+                        crowds.add(location.getX(), location.getY(), location.getZ());
+                        if (hasAudience(item, location, players)) {
+                            watched.put(item, location);
+                        }
+                    }
+                    watched.forEach((item, location) -> SyncUtils.runAsyncWithSyncCondition(location, item::isValid,
+                            () -> tick(item, () -> crowds.crowded(location.getX(), location.getY(), location.getZ(), cramp))));
                 }
             }
         }.runTaskTimer(InteractionVisualizer.plugin, 0, 1);
     }
 
-    private void tick(Item item, Collection<Item> items) {
+    /** Whether a player is close enough for the label, or still has to be sent the item's own name once. */
+    private boolean hasAudience(Item item, Location location, Collection<Player> players) {
+        Set<Player> outOfRangePlayers = outOfRangePlayersMap.get(item);
+        if (outOfRangePlayers == null) {
+            return true;
+        }
+        for (Player player : players) {
+            if (!outOfRangePlayers.contains(player)) {
+                return true;
+            }
+        }
+        return !PlayerLocationManager.filterOutOfRange(players, location).isEmpty();
+    }
+
+    private void tick(Item item, BooleanSupplier cramping) {
         try {
-            World world = item.getWorld();
             Location location = item.getLocation();
-            BoundingBox area = BoundingBox.of(item.getLocation(), 0.5, 0.5, 0.5);
             Scheduler.runTask(InteractionVisualizer.plugin, () -> {
                 int ticks = NMS.getInstance().getItemAge(item);
                 ItemStack itemstack = item.getItemStack();
@@ -176,14 +202,16 @@ public class ItemDisplay extends VisualizerRunnableDisplay implements Listener {
                 String matchingname = getMatchingName(finalItemstack, stripColorBlacklist);
 
                 if (!blacklist.test(matchingname, finalItemstack.getType())) {
-                    if (item.getPickupDelay() >= Short.MAX_VALUE || ticks < 0 || isCramping(world, area, items)) {
+                    Set<Player> outOfRangePlayers = outOfRangePlayersMap.computeIfAbsent(item, k -> ConcurrentHashMap.newKeySet());
+                    if (item.getPickupDelay() >= Short.MAX_VALUE || ticks < 0 || cramping.getAsBoolean()) {
                         List<?> watcher = NMS.getInstance().resetCustomNameWatchableCollection(item);
                         Object defaultPacket = NMS.getInstance()
                                                   .createEntityMetadataPacket(item.getEntityId(), watcher);
-                        Collection<Player> players = InteractionVisualizerAPI.getPlayerModuleList(Modules.HOLOGRAM,
-                                                                                                  KEY);
-                        for (Player player : players) {
-                            NMS.getInstance().sendPacket(player, defaultPacket);
+                        // Kokonut: one reset per player is enough, the label only comes back through the branch below.
+                        for (Player player : location.getWorld().getPlayers()) {
+                            if (outOfRangePlayers.add(player)) {
+                                NMS.getInstance().sendPacket(player, defaultPacket);
+                            }
                         }
                     } else {
                         int amount = finalItemstack.getAmount();
@@ -252,15 +280,6 @@ public class ItemDisplay extends VisualizerRunnableDisplay implements Listener {
                         Location entityCenter = location.clone();
                         entityCenter.setY(entityCenter.getY() + item.getHeight() * 1.7);
 
-                        Set<Player> outOfRangePlayers;
-                        synchronized (outOfRangePlayersMap) {
-                            outOfRangePlayers = outOfRangePlayersMap.get(item);
-                            if (outOfRangePlayers == null) {
-                                outOfRangePlayers = ConcurrentHashMap.newKeySet();
-                                outOfRangePlayersMap.put(item, outOfRangePlayers);
-                            }
-                        }
-
                         Collection<Player> players = location.getWorld().getPlayers();
                         Collection<Player> enabledPlayers =
                                 InteractionVisualizerAPI.getPlayerModuleList(Modules.HOLOGRAM,
@@ -299,17 +318,6 @@ public class ItemDisplay extends VisualizerRunnableDisplay implements Listener {
             }
         }
         return "";
-    }
-
-    private boolean isCramping(World world, BoundingBox area, Collection<? extends Entity> items) {
-        if (cramp <= 0) {
-            return false;
-        }
-        try {
-            return items.stream().filter(each -> each != null && each.getWorld().equals(world) && area.contains(each.getLocation().toVector())).skip(cramp).findAny().isPresent();
-        } catch (Throwable e) {
-            return false;
-        }
     }
 
 }
