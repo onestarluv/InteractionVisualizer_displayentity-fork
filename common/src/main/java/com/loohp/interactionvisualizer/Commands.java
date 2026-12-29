@@ -32,7 +32,6 @@ import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.md_5.bungee.api.ChatColor;
-import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -103,7 +102,7 @@ public class Commands implements CommandExecutor, TabCompleter {
                 kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColor.RED + "사용법: /시각효과 토글 <블록/전체> [켜기/끄기] [플레이어]");
                 return true;
             }
-            Player player = request.player() == null ? (sender instanceof Player self ? self : null) : Bukkit.getPlayerExact(request.player());
+            Player player = request.player() == null ? (sender instanceof Player self ? self : null) : kr.gomsv.kokonutCore.api.util.ServerNicknameUtil.findOnline(request.player());
             if (player == null) {
                 kr.gomsv.kokonutCore.api.util.MessageUtil.send(sender, ChatColor.RED + (request.player() == null ? "콘솔에서는 대상 플레이어를 지정하십시오." : "해당 플레이어가 접속 중이 아닙니다."));
                 return true;
@@ -174,7 +173,7 @@ public class Commands implements CommandExecutor, TabCompleter {
             }
             if (args.length == 3) candidates.putAll(CommandLanguage.VALUES);
             if ((args.length == 3 || args.length == 4) && sender.hasPermission("interactionvisualizer.toggle.others")) {
-                Bukkit.getOnlinePlayers().forEach(player -> candidates.put(player.getName(), player.getName()));
+                kr.gomsv.kokonutCore.api.util.ServerNicknameUtil.onlineDisplayNames("").forEach(name -> candidates.put(name, name));
             }
             new java.util.ArrayList<>(candidates.values()).forEach(value -> candidates.put(value, value));
         }
